@@ -13,6 +13,9 @@ in
   structure ArraySequence
 end
 
+Seqifier.sml
+TFlatten.sml
+
 OffsetSearch.sml
 STREAM.sml
 DelayedStream.sml
@@ -23,6 +26,8 @@ OldDelayedSeq.sml
 FuncSequence.sml
 BinarySearch.sml
 Merge.sml
+SeqifiedMerge.sml
+FlattenMerge.sml
 StableMerge.sml
 DoubleBinarySearch.sml
 StableMergeLowSpan.sml
@@ -48,8 +53,12 @@ ParseFile.sml
 AdjacencyGraph.sml
 AdjacencyInt.sml
 
+MatCOO.sml
+
 CheckSort.sml
 
+MkComplex.sml
+Rat.sml
 Geometry3D.sml
 Geometry2D.sml
 Topology2D.sml

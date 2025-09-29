@@ -97,7 +97,7 @@ struct
         val m = numBlocks * numBucketsPad
         val B = AS.full(ForkJoin.alloc(AS.length In))
         val Counts = AS.full(ForkJoin.alloc(m))
-        val _ = ForkJoin.parfor 1 (0, numBlocks) (fn i =>
+        val _ = ForkJoin.parfor (0, numBlocks) (fn i =>
           let
             val start = Int.min(i * blockSize, n)
             val len = Int.min((i+1)* blockSize, n) - start

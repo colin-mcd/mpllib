@@ -7,10 +7,7 @@ struct
   val parfor = ForkJoin.parfor
   val alloc = ForkJoin.alloc
 
-  val gran = 5000
-
-
-  val blockSize = 10000
+  val blockSize = Grains.block
   fun numBlocks n = Util.ceilDiv n blockSize
 
 
@@ -348,11 +345,11 @@ struct
   fun applyIdx (s: 'a seq) (g: int * 'a -> unit) =
     case s of
       Flat (Full slice) =>
-        parfor gran (0, AS.length slice) (fn i => g (i, AS.nth slice i))
+        parfor (0, AS.length slice) (fn i => g (i, AS.nth slice i))
     | Flat (Delay (i, j, f)) =>
-        parfor gran (0, j-i) (fn k => g (k, f (i+k)))
+        parfor (0, j-i) (fn k => g (k, f (i+k)))
     | Nest (n, getBlock) =>
-        parfor 1 (0, numBlocks n) (fn i =>
+        parfor (0, numBlocks n) (fn i =>
           let
             val lo = i*blockSize
             val hi = Int.min (lo+blockSize, n)
@@ -467,7 +464,7 @@ struct
       val numChildren = length ss
       val children: 'a flat array = unravelAndCopy (map forceFlat ss)
       val offsets =
-        SeqBasis.scan gran op+ 0 (0, numChildren) (flatLength o A.nth children)
+        SeqBasis.scan op+ 0 (0, numChildren) (flatLength o A.nth children)
       val totalLen = A.nth offsets numChildren
       fun offset i = A.nth offsets i
       val getBlock =
@@ -501,25 +498,25 @@ struct
         raise Fail "delay rev (Nest) NYI"
 
 
-  fun reduceG newGran g b s =
+  fun reduceG g b s =
     case s of
       Flat (Full slice) =>
-        SeqBasis.reduce newGran g b (0, AS.length slice) (AS.nth slice)
+        SeqBasis.reduce g b (0, AS.length slice) (AS.nth slice)
     | Flat (Delay (i, j, f)) =>
-        SeqBasis.reduce newGran g b (i, j) f
+        SeqBasis.reduce g b (i, j) f
     | Nest (n, getBlock) =>
         let
           val nb = numBlocks n
           fun len i =
             if i < nb-1 then blockSize else n - i*blockSize
         in
-          SeqBasis.reduce 1 g b (0, nb) (fn i =>
+          SeqBasis.reduce g b (0, nb) (fn i =>
             Stream.iterate g b (len i, getBlock i))
         end
 
 
   fun reduce g b s =
-    reduceG gran g b s
+    reduceG g b s
 
 
   (** =======================================================================
@@ -555,8 +552,8 @@ struct
           lastOffset - start
         end
 
-      val counts = SeqBasis.tabulate 1 (0, nb) packBlock
-      val offsets = SeqBasis.scan 10000 op+ 0 (0, A.length counts) (A.nth counts)
+      val counts = SeqBasis.tabulate (0, nb) packBlock
+      val offsets = SeqBasis.scan op+ 0 (0, A.length counts) (A.nth counts)
 
       val totalLen = A.nth offsets nb
       fun offset i = A.nth offsets i
@@ -597,19 +594,19 @@ struct
           lastOffset - start
         end
 
-      val counts = SeqBasis.tabulate 1 (0, nb) packBlock
-      val outOff = SeqBasis.scan 10000 op+ 0 (0, A.length counts) (A.nth counts)
+      val counts = SeqBasis.tabulate (0, nb) packBlock
+      val outOff = SeqBasis.scan op+ 0 (0, A.length counts) (A.nth counts)
       val outSize = A.sub (outOff, nb)
 
       val result = alloc outSize
     in
-      parfor (n div (Int.max (outSize, 1))) (0, nb) (fn i =>
+      parfor (0, nb) (fn i =>
         let
           val soff = i * blockSize
           val doff = A.sub (outOff, i)
           val size = A.sub (outOff, i+1) - doff
         in
-          Util.for (0, size) (fn j =>
+          parfor (0, size) (fn j =>
             A.update (result, doff+j, A.sub (results, soff+j)))
         end);
 
@@ -625,14 +622,14 @@ struct
   fun filterIdx p s =
     case s of
       Flat (Full slice) =>
-        Flat (Full (AS.full (SeqBasis.filter gran
+        Flat (Full (AS.full (SeqBasis.filter
           (0, AS.length slice)              (* range *)
           (AS.nth slice)                    (* index lookup *)
           (fn k => p (k, AS.nth slice k))   (* index predicate *)
         )))
 
     | Flat (Delay (i, j, f)) =>
-        Flat (Full (AS.full (SeqBasis.filter gran
+        Flat (Full (AS.full (SeqBasis.filter
           (i, j)
           f
           (fn k => p (k, f k))
@@ -686,16 +683,16 @@ struct
       val nb = numBlocks n
 
       val blockSums =
-        SeqBasis.tabulate 1 (0, nb) (fn blockIdx =>
+        SeqBasis.tabulate (0, nb) (fn blockIdx =>
           let
             val blockStart = i + blockIdx*blockSize
             val blockEnd = Int.min (j, blockStart + blockSize)
           in
-            SeqBasis.foldl g b (blockStart, blockEnd) f
+            SeqBasis.reduce g b (blockStart, blockEnd) f
           end)
 
       val partials =
-        SeqBasis.scan gran g b (0, nb) (A.nth blockSums)
+        SeqBasis.scan g b (0, nb) (A.nth blockSums)
 
       val total = A.nth partials nb
 
@@ -720,16 +717,16 @@ struct
       val nb = numBlocks n
 
       val blockSums =
-        SeqBasis.tabulate 1 (0, nb) (fn blockIdx =>
+        SeqBasis.tabulate (0, nb) (fn blockIdx =>
           let
             val blockStart = i + blockIdx*blockSize
             val blockEnd = Int.min (j, blockStart + blockSize)
           in
-            SeqBasis.foldl g b (blockStart, blockEnd) f
+            SeqBasis.reduce g b (blockStart, blockEnd) f
           end)
 
       val partials =
-        SeqBasis.scan gran g b (0, nb) (A.nth blockSums)
+        SeqBasis.scan g b (0, nb) (A.nth blockSums)
 
       fun getChild blockIdx =
         let
@@ -751,12 +748,12 @@ struct
         if i < numChildren-1 then blockSize else n - i*blockSize
 
       val childSums =
-        SeqBasis.tabulate 1 (0, numChildren) (fn childIdx =>
+        SeqBasis.tabulate (0, numChildren) (fn childIdx =>
           Stream.iterate g b (len childIdx, getChild childIdx)
         )
 
       val partials =
-        SeqBasis.scan gran g b (0, numChildren) (A.nth childSums)
+        SeqBasis.scan g b (0, numChildren) (A.nth childSums)
       val total = A.nth partials numChildren
 
       fun getChild' childIdx =
@@ -780,12 +777,12 @@ struct
         if i < numChildren-1 then blockSize else n - i*blockSize
 
       val childSums =
-        SeqBasis.tabulate 1 (0, numChildren) (fn childIdx =>
+        SeqBasis.tabulate (0, numChildren) (fn childIdx =>
           Stream.iterate g b (len childIdx, getChild childIdx)
         )
 
       val partials =
-        SeqBasis.scan gran g b (0, numChildren) (A.nth childSums)
+        SeqBasis.scan g b (0, numChildren) (A.nth childSums)
 
       fun getChild' childIdx =
         let

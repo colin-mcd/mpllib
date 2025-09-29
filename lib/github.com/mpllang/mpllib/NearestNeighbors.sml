@@ -12,8 +12,8 @@ sig
   val nearestNeighbor: t -> point -> int (* id of nearest neighbor *)
   val nearestNeighborOfId: t -> int -> int
 
-  (* allNearestNeighbors grain quadtree *)
-  val allNearestNeighbors: int -> t -> int seq
+  (* allNearestNeighbors quadtree *)
+  val allNearestNeighbors: t -> int seq
 end =
 struct
 
@@ -66,12 +66,18 @@ struct
       Leaf {anchor=(x,y), width, ...} => (x, y, x+width, y+width)
     | Node {anchor=(x,y), width, ...} => (x, y, x+width, y+width)
 
-  fun indexApp grain f t =
+  fun parForEach s f =
+    ForkJoin.parfor (0, AS.length s) (fn i => f (i, AS.sub (s, i)))
+
+  fun seqForEach s f =
+    Util.for (0, AS.length s) (fn i => f (i, AS.sub (s, i)))
+
+  fun indexApp f t =
     let
       fun downSweep offset t =
         case t of
           Leaf {vertices, ...} =>
-            AS.appi (fn (i, v) => f (offset + i, v)) vertices
+            parForEach vertices (fn (i, v) => f (offset + i, v))
         | Node {children, ...} =>
             let
               fun q i = AS.sub (children, i)
@@ -81,13 +87,6 @@ struct
               val offset2 = offset1 + qCount 1
               val offset3 = offset2 + qCount 2
             in
-              if count t <= grain then
-                ( downSweep offset0 (q 0)
-                ; downSweep offset1 (q 1)
-                ; downSweep offset2 (q 2)
-                ; downSweep offset3 (q 3)
-                )
-              else
                 ( par4
                     ( fn _ => downSweep offset0 (q 0)
                     , fn _ => downSweep offset1 (q 1)
@@ -101,15 +100,15 @@ struct
       downSweep 0 t
     end
 
-  fun indexMap grain f t =
+  fun indexMap f t =
     let
       val result = ForkJoin.alloc (count t)
-      val _ = indexApp grain (fn (i, v) => A.update (result, i, f (i, v))) t
+      val _ = indexApp (fn (i, v) => A.update (result, i, f (i, v))) t
     in
       AS.full result
     end
 
-  fun flatten grain t = indexMap grain (fn (_, v) => v) t
+  fun flatten t = indexMap (fn (_, v) => v) t
 
   (* val lowerTime = ref Time.zeroTime
   val upperTime = ref Time.zeroTime
@@ -158,9 +157,6 @@ struct
 
       (* val children = Seq.tabulate (Perf.grain 1) quadrant 4 *)
       val (a, b, c, d) =
-        if AS.length idx <= 100 then
-          (quadrant 0, quadrant 1, quadrant 2, quadrant 3)
-        else
           par4
           ( fn _ => quadrant 0
           , fn _ => quadrant 1
@@ -175,22 +171,6 @@ struct
            }
     end
 
-  fun loop (lo, hi) b f =
-    if (lo >= hi) then b else loop (lo+1, hi) (f (b, lo)) f
-
-  fun reduce grain f b (get, lo, hi) =
-    if hi - lo <= grain then
-      loop (lo, hi) b (fn (b, i) => f (b, get i))
-    else let
-        val mid = lo + (hi-lo) div 2
-        val (l,r) = ForkJoin.par
-          ( fn _ => reduce grain f b (get, lo, mid)
-          , fn _ => reduce grain f b (get, mid, hi)
-          )
-      in
-        f (l, r)
-      end
-
   fun makeTree leafSize (verts : point seq) =
     if AS.length verts = 0 then raise Fail "makeTree with 0 points" else
     let
@@ -198,8 +178,8 @@ struct
       fun maxPt ((x1,y1),(x2,y2)) = (Real.max (x1, x2), Real.max (y1, y2))
       fun minPt ((x1,y1),(x2,y2)) = (Real.min (x1, x2), Real.min (y1, y2))
       fun getPt i = Seq.nth verts i
-      val (xLeft,yBot) = reduce 10000 minPt (Real.posInf, Real.posInf) (getPt, 0, AS.length verts)
-      val (xRight,yTop) = reduce 10000 maxPt (Real.negInf, Real.negInf) (getPt, 0, AS.length verts)
+      val (xLeft, yBot) = SeqBasis.reduce minPt (Real.posInf, Real.posInf) (0, AS.length verts) getPt
+      val (xRight, yTop) = SeqBasis.reduce maxPt (Real.negInf, Real.negInf) (0, AS.length verts) getPt
       val width = Real.max (xRight-xLeft, yTop-yBot)
 
       val idx = Seq.tabulate (fn i => i) (Seq.length verts)
@@ -280,13 +260,13 @@ struct
     nearestNeighbor_ (tree, pts) (p, fn _ => false)
 
 
-  fun allNearestNeighbors grain (t, pts) =
+  fun allNearestNeighbors (t, pts) =
     let
       val n = Seq.length pts
-      val idxs = flatten 10000 t
+      val idxs = flatten t
       val nn = ForkJoin.alloc n
     in
-      ForkJoin.parfor grain (0, n) (fn i =>
+      ForkJoin.parfor (0, n) (fn i =>
         let
           val j = Seq.nth idxs i
         in

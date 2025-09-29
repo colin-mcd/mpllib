@@ -141,7 +141,7 @@ struct
      (* sort each block and merge with the pivots, giving a count of the number
         of keys between each pivot in each block *)
      val _ =
-     parallelFor 1 (0,num_blocks) (fn i =>
+     parallelFor (0,num_blocks) (fn i =>
        let
          val start = i * block_size
          val len = Int.min((i+1)* block_size,n) - start
@@ -178,7 +178,7 @@ struct
 
      (* sort the buckets *)
      val _ =
-     parallelFor 1 (0, num_buckets) (fn i =>
+     parallelFor (0, num_buckets) (fn i =>
        let
          val start = bucket_offset i
          val len = bucket_offset (i+1) - start

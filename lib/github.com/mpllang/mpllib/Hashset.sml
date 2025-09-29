@@ -34,7 +34,7 @@ datatype 'a t =
 
   fun make {hash, eq, capacity, maxload} =
     let
-      val data = SeqBasis.tabulate 5000 (0, capacity) (fn _ => NONE)
+      val data = SeqBasis.tabulate (0, capacity) (fn _ => NONE)
     in
       S {data=data, hash=hash, eq=eq, maxload = maxload}
     end
@@ -43,7 +43,7 @@ datatype 'a t =
     MLton.eq (old, Concurrency.casArray (arr, i) (old, new))
 
   fun size (S {data, ...}) =
-    SeqBasis.reduce 10000 op+ 0 (0, Array.length data) (fn i =>
+    SeqBasis.reduce op+ 0 (0, Array.length data) (fn i =>
       if Option.isSome (Array.sub (data, i)) then 1 else 0)
 
   fun capacity (S {data, ...}) = Array.length data
@@ -89,7 +89,7 @@ datatype 'a t =
       val newcap = 2 * capacity input
       val new = make {hash = hash, eq = eq, capacity = newcap, maxload = maxload}
     in
-      ForkJoin.parfor 1000 (0, Array.length data) (fn i =>
+      ForkJoin.parfor (0, Array.length data) (fn i =>
         case Array.sub (data, i) of
           NONE => ()
         | SOME x => (insert' new x true; ()));

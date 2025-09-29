@@ -13,9 +13,7 @@
 structure Quicksort:
 sig
   type 'a seq = 'a ArraySlice.slice
-  val sortInPlaceG : int -> ('a * 'a -> order) -> 'a seq -> unit
   val sortInPlace : ('a * 'a -> order) -> 'a seq -> unit
-  val sortG : int -> ('a * 'a -> order) -> 'a seq -> 'a seq
   val sort : ('a * 'a -> order) -> 'a seq -> 'a seq
 end =
 struct
@@ -25,7 +23,7 @@ struct
   structure A = Array
   structure AS = ArraySlice
 
-  fun sortRange grainsize (array, start, n, compare) =
+  fun sortRange (array, start, n, compare) =
     let
       val sub = A.sub
       val update = A.update
@@ -95,39 +93,29 @@ struct
         if (n < 16) then insertSort(a, n)
         else let
             val (l, m, doMid) = split3(a,n)
-        in if (n <= grainsize) then
-               (qsort (a, l-a);
-                (if doMid then qsort(l, m-l) else ());
-                qsort (m, a+n-m))
-           else let val par = ForkJoin.par
-                    val left = (fn () => qsort (a, l-a))
-                    val mid = (fn () => qsort (l, m-l))
-                    val right = (fn () => qsort (m, a+n-m))
-                    val maybeMid = if doMid then (fn () => (par(mid,right);()))
+            val par = ForkJoin.par
+            val left = (fn () => qsort (a, l-a))
+            val mid = (fn () => qsort (l, m-l))
+            val right = (fn () => qsort (m, a+n-m))
+            val maybeMid = if doMid then (fn () => (par(mid,right);()))
                                    else right
-                in par(left,maybeMid);() end
-        end
+        in par(left,maybeMid);() end
 
   in qsort (start,n) end
 
   (* sorts an array slice in place *)
-  fun sortInPlaceG grainsize compare aslice =
+  fun sortInPlace compare aslice =
     let val (a, i, n) = AS.base aslice
-    in sortRange grainsize (a, i, n, compare)
+    in sortRange (a, i, n, compare)
     end
 
-  fun sortG grainsize compare aslice =
+  fun sort compare aslice =
     let
       val result = AS.full (ForkJoin.alloc (AS.length aslice))
     in
       Util.foreach aslice (fn (i, x) => AS.update (result, i, x));
-      sortInPlaceG grainsize compare result;
+      sortInPlace compare result;
       result
     end
-
-  val grainsize = 8192
-
-  fun sortInPlace c s = sortInPlaceG grainsize c s
-  fun sort c s = sortG grainsize c s
 
 end

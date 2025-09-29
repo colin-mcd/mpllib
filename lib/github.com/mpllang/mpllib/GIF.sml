@@ -133,7 +133,7 @@ struct
       in
         { colors = Seq.tabulate colorOfQuantizeIdx numQuantized
         , remap = fn ({data, ...}: image) =>
-            AS.full (SeqBasis.tabulate 1000 (0, Seq.length data) (fn i =>
+            AS.full (SeqBasis.tabulate (0, Seq.length data) (fn i =>
               pack (channelIndices (Seq.nth data i))))
         }
       end
@@ -211,7 +211,7 @@ struct
         val buckets = AS.full table
         val bucketSizes = Seq.map List.length buckets
         val bucketOffsets =
-          AS.full (SeqBasis.scan 100 op+ 0 (0, numBuckets) (Seq.nth bucketSizes))
+          AS.full (SeqBasis.scan op+ 0 (0, numBuckets) (Seq.nth bucketSizes))
         val palette = ForkJoin.alloc paletteSize
         val _ =
           Util.for (0, numBuckets) (fn i =>
@@ -246,7 +246,7 @@ struct
           end
 
         fun remap {width, height, data} =
-          AS.full (SeqBasis.tabulate 100 (0, Seq.length data)
+          AS.full (SeqBasis.tabulate (0, Seq.length data)
                     (remapOne o Seq.nth data))
       in
         {colors = palette, remap = remap}
@@ -461,12 +461,12 @@ struct
          *)
 
         val clears =
-          AS.full (SeqBasis.filter 2000 (0, n) (fn i => i) (fn i => code i = clear))
+          AS.full (SeqBasis.filter (0, n) (fn i => i) (fn i => code i = clear))
         val numClears = Seq.length clears
 
         val widths = ForkJoin.alloc n
         val _ = Array.update (widths, 0, firstCodeWidth)
-        val _ = ForkJoin.parfor 1 (0, numClears) (fn c =>
+        val _ = ForkJoin.parfor (0, numClears) (fn c =>
           let
             val i = 1 + Seq.nth clears c
             val j = if c = numClears-1 then n else 1 + Seq.nth clears (c+1)
@@ -532,7 +532,7 @@ struct
         val numBlocks = Util.ceilDiv packedSize 255
         val output = ForkJoin.alloc (packedSize + numBlocks + 1)
       in
-        ForkJoin.parfor 10 (0, numBlocks) (fn i =>
+        ForkJoin.parfor (0, numBlocks) (fn i =>
           let
             val size = if i < numBlocks-1 then 255 else packedSize - 255*i
           in
@@ -589,7 +589,7 @@ struct
         else err "Must have at most 256 colors in the palette"
 
       val (imageData, tm) = Util.getTime (fn _ =>
-        AS.full (SeqBasis.tabulate 1 (0, numImages) (fn i =>
+        AS.full (SeqBasis.tabulate (0, numImages) (fn i =>
           let
             val img = getImage i
           in

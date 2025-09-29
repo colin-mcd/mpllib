@@ -12,7 +12,6 @@ struct
   val parfor = ForkJoin.parfor
   val alloc = ForkJoin.alloc
 
-  val gran = 5000
   val blockSize = 5000
   fun numBlocks n = Util.ceilDiv n blockSize
 
@@ -94,7 +93,7 @@ struct
     let
       val (n, getBlock) = bidify s
     in
-      parfor 1 (0, numBlocks n) (fn b =>
+      parfor (0, numBlocks n) (fn b =>
         let
           val lo = blockStart b n
         in
@@ -197,7 +196,7 @@ struct
       val numChildren = length ss
       val children: 'a rad AS.t = reify (map radify ss)
       val offsets =
-        SeqBasis.scan gran op+ 0 (0, numChildren) (radlength o AS.nth children)
+        SeqBasis.scan op+ 0 (0, numChildren) (radlength o AS.nth children)
       val totalLen = A.nth offsets numChildren
       fun offset i = A.nth offsets i
 
@@ -218,11 +217,11 @@ struct
       val (n, getBlock) = bidify s
       val nb = numBlocks n
       val packed: 'b rad array =
-        SeqBasis.tabulate 1 (0, nb) (fn b =>
+        SeqBasis.tabulate (0, nb) (fn b =>
           radify (Full (Stream.pack f (getBlockSize b n, getBlock b)))
         )
       val offsets =
-        SeqBasis.scan gran op+ 0 (0, nb) (radlength o A.nth packed)
+        SeqBasis.scan op+ 0 (0, nb) (radlength o A.nth packed)
       val totalLen = A.nth offsets nb
       fun offset i = A.nth offsets i
 
@@ -284,10 +283,10 @@ struct
       val (n, getBlock) = bidify s
       val nb = numBlocks n
       val blockSums =
-        SeqBasis.tabulate 1 (0, nb) (fn b =>
+        SeqBasis.tabulate (0, nb) (fn b =>
           Stream.iterate f z (getBlockSize b n, getBlock b)
         )
-      val p = SeqBasis.scan gran f z (0, nb) (A.nth blockSums)
+      val p = SeqBasis.scan f z (0, nb) (A.nth blockSums)
       val t = A.nth p nb
       val r = Bid (n, fn b => Stream.iteratePrefixes f (A.nth p b) (getBlock b))
     in
@@ -300,10 +299,10 @@ struct
       val (n, getBlock) = bidify s
       val nb = numBlocks n
       val blockSums =
-        SeqBasis.tabulate 1 (0, nb) (fn b =>
+        SeqBasis.tabulate (0, nb) (fn b =>
           Stream.iterate f z (getBlockSize b n, getBlock b)
         )
-      val p = SeqBasis.scan gran f z (0, nb) (A.nth blockSums)
+      val p = SeqBasis.scan f z (0, nb) (A.nth blockSums)
     in
       Bid (n, fn b =>
         Stream.iteratePrefixesIncl f (A.nth p b) (getBlock b))
@@ -312,13 +311,13 @@ struct
 
   fun reduce f z s =
     case s of
-      Full xx => SeqBasis.reduce gran f z (0, length s) (AS.nth xx)
-    | Rad xx => SeqBasis.reduce gran f z (0, length s) (radnth xx)
+      Full xx => SeqBasis.reduce f z (0, length s) (AS.nth xx)
+    | Rad xx => SeqBasis.reduce f z (0, length s) (radnth xx)
     | Bid (n, getBlock) =>
         let
           val nb = numBlocks n
         in
-          SeqBasis.reduce gran f z (0, nb) (fn b =>
+          SeqBasis.reduce f z (0, nb) (fn b =>
             Stream.iterate f z (getBlockSize b n, getBlock b)
           )
         end

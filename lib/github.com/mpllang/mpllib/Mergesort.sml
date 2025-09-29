@@ -16,9 +16,12 @@ struct
   val par = ForkJoin.par
   val allocate = ForkJoin.alloc
 
+  fun parForEach s f =
+    ForkJoin.parfor (0, AS.length s) (fn i => f (i, AS.sub (s, i)))
+
   (* in-place sort s, using t as a temporary array if needed *)
   fun sortInPlace' cmp s t =
-    if AS.length s <= 1024 then
+    if AS.length s <= Grains.mergesort then
       Quicksort.sortInPlace cmp s
     else let
       val half = AS.length s div 2
@@ -32,10 +35,11 @@ struct
       ()
     end
 
+
   (* destructively sort s, writing the result in t *)
   and writeSort cmp s t =
-    if AS.length s <= 1024 then
-      ( Util.foreach s (fn (i, x) => AS.update (t, i, x))
+    if AS.length s <= Grains.mergesort then
+      ( parForEach s (fn (i, x) => AS.update (t, i, x))
       ; Quicksort.sortInPlace cmp t
       )
     else let
@@ -61,7 +65,7 @@ struct
     let
       val result = AS.full (allocate (AS.length s))
     in
-      Util.foreach s (fn (i, x) => AS.update (result, i, x));
+      parForEach s (fn (i, x) => AS.update (result, i, x));
       sortInPlace cmp result;
       result
     end

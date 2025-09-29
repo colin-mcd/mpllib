@@ -7,9 +7,6 @@ struct
   val alloc = ForkJoin.alloc
 
 
-  val GRAN = 5000
-
-
   structure A =
   struct
     open Array
@@ -63,7 +60,7 @@ struct
   fun last s = nth s (length s - 1)
 
   fun tabulate f n =
-    AS.full (SeqBasis.tabulate GRAN (0, n) f)
+    AS.full (SeqBasis.tabulate (0, n) f)
 
 
   fun map f s =
@@ -152,22 +149,22 @@ struct
 
 
   fun reduce f b s =
-    SeqBasis.reduce GRAN f b (0, length s) (nth s)
+    SeqBasis.reduce f b (0, length s) (nth s)
 
 
   fun scan f b s =
     let
-      val p = AS.full (SeqBasis.scan GRAN f b (0, length s) (nth s))
+      val p = AS.full (SeqBasis.scan f b (0, length s) (nth s))
     in
       (take p (length s), nth p (length s))
     end
 
   fun scanWithTotal f b s =
-    AS.full (SeqBasis.scan GRAN f b (0, length s) (nth s))
+    AS.full (SeqBasis.scan f b (0, length s) (nth s))
 
   fun scanIncl f b s =
     let
-      val p = AS.full (SeqBasis.scan GRAN f b (0, length s) (nth s))
+      val p = AS.full (SeqBasis.scan f b (0, length s) (nth s))
     in
       drop p 1
     end
@@ -175,26 +172,26 @@ struct
 
   fun filter p s =
     (* Assumes that the predicate p is pure *)
-    AS.full (SeqBasis.filter GRAN (0, length s) (nth s) (p o nth s))
+    AS.full (SeqBasis.filter (0, length s) (nth s) (p o nth s))
 
   fun filterSafe p s =
     (* Does not assume that the predicate p is pure *)
-    AS.full (SeqBasis.tabFilter GRAN (0, length s) (fn i => if p (nth s i) then SOME (nth s i) else NONE))
+    AS.full (SeqBasis.tabFilter (0, length s) (fn i => if p (nth s i) then SOME (nth s i) else NONE))
 
   fun filterIdx p s =
-    AS.full (SeqBasis.filter GRAN (0, length s) (nth s) (fn i => p (i, nth s i)))
+    AS.full (SeqBasis.filter (0, length s) (nth s) (fn i => p (i, nth s i)))
 
   fun filtermap (p: 'a -> bool) (f:'a -> 'b) (s: 'a t): 'b t =
-     AS.full (SeqBasis.filter GRAN (0, length s) (fn i => f (nth s i)) (p o nth s))
+    AS.full (SeqBasis.filter (0, length s) (fn i => f (nth s i)) (p o nth s))
 
 
   fun mapOption f s =
-    AS.full (SeqBasis.tabFilter GRAN (0, length s) (f o nth s))
+    AS.full (SeqBasis.tabFilter (0, length s) (f o nth s))
 
 
   fun equal eq (s, t) =
     length s = length t andalso
-    SeqBasis.reduce GRAN (fn (a, b) => a andalso b) true (0, length s)
+    SeqBasis.reduce (fn (a, b) => a andalso b) true (0, length s)
       (fn i => eq (nth s i, nth t i))
 
 
@@ -202,7 +199,7 @@ struct
     let
       val result = map (fn x => x) s
     in
-      parfor GRAN (0, length updates) (fn i =>
+      parfor (0, length updates) (fn i =>
         let
           val (idx, r) = nth updates i
         in
@@ -214,7 +211,7 @@ struct
 
 
   fun applyIdx s f =
-    parfor GRAN (0, length s) (fn i => f (i, nth s i))
+    parfor (0, length s) (fn i => f (i, nth s i))
 
 
   fun foreach s f = applyIdx s f
@@ -239,15 +236,15 @@ struct
 
   fun flatten s =
     let
-      val offsets = SeqBasis.scan GRAN op+ 0 (0, length s) (length o nth s)
+      val offsets = SeqBasis.scan op+ 0 (0, length s) (length o nth s)
       fun offset i = A.nth offsets i
       val total = offset (length s)
       val result = alloc total
 
-      val blockSize = GRAN
+      val blockSize = Grains.block
       val numBlocks = Util.ceilDiv total blockSize
     in
-      parfor 1 (0, numBlocks) (fn blockIdx =>
+      parfor (0, numBlocks) (fn blockIdx =>
         let
           val lo = blockIdx * blockSize
           val hi = Int.min (lo + blockSize, total)

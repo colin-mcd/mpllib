@@ -44,7 +44,7 @@ struct
       val blockSize = Real64.ceil (blockSizeFactor * logn)
       val numBlocks = Util.ceilDiv n blockSize
     in
-      ForkJoin.parfor 1 (0, numBlocks) (fn b =>
+      ForkJoin.parfor (0, numBlocks) (fn b =>
         let
           val start = blockSize * b
           val stop = Int.min (n, start + blockSize)

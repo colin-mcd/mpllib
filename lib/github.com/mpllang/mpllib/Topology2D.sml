@@ -166,16 +166,16 @@ struct
         if lengthsOkay then ()
         else raise Fail "Topology2D.copyData: dst smaller than src"
     in
-      ForkJoin.parfor 10000 (0, len (#vdata src)) (fn i =>
+      ForkJoin.parfor (0, len (#vdata src)) (fn i =>
         upd (#vdata dst) i (nth (#vdata src) i));
 
-      ForkJoin.parfor 10000 (0, len (#triangleOfVertex src)) (fn i =>
+      ForkJoin.parfor (0, len (#triangleOfVertex src)) (fn i =>
         upd (#triangleOfVertex dst) i (nth (#triangleOfVertex src) i));
 
-      ForkJoin.parfor 10000 (0, len (#verticesOfTriangle src)) (fn i =>
+      ForkJoin.parfor (0, len (#verticesOfTriangle src)) (fn i =>
         upd (#verticesOfTriangle dst) i (nth (#verticesOfTriangle src) i));
 
-      ForkJoin.parfor 10000 (0, len (#neighborsOfTriangle src)) (fn i =>
+      ForkJoin.parfor (0, len (#neighborsOfTriangle src)) (fn i =>
         upd (#neighborsOfTriangle dst) i (nth (#neighborsOfTriangle src) i))
     end
 
@@ -793,7 +793,7 @@ struct
              , triangleOfVertex=triangleOfVertex'
              }
     in
-      ForkJoin.parfor 100 (0, Seq.length cavities) (fn i =>
+      ForkJoin.parfor (0, Seq.length cavities) (fn i =>
         let
           val (cavity as (center, simps), pt) = nth cavities i
           val ta0 = numTriangles + 2*i
@@ -890,7 +890,7 @@ struct
              , triangleOfVertex = triangleOfVertex
              }
     in
-      ForkJoin.parfor 1000 (0, numTriangles) (fn i =>
+      ForkJoin.parfor (0, numTriangles) (fn i =>
         updateTriangle mesh' i (sortTriangleCCW mesh (tdata mesh i)));
 
       mesh
@@ -918,7 +918,7 @@ struct
       fun isNewline i = (Seq.nth chars i = #"\n")
 
       val nlPos =
-        AS.full (SeqBasis.filter 10000 (0, Seq.length chars) (fn i => i) isNewline)
+        AS.full (SeqBasis.filter (0, Seq.length chars) (fn i => i) isNewline)
       val numLines = Seq.length nlPos + 1
       fun lineStart i =
         if i = 0 then 0 else 1 + Seq.nth nlPos (i-1)
@@ -985,7 +985,7 @@ struct
           (* val _ = print ("parsing neighbors: " ^ Parse.parseString restOfLine ^ "\n") *)
           fun isSpace i = Char.isSpace (Seq.nth restOfLine i)
           val n = Seq.length restOfLine
-          val spPos = AS.full (SeqBasis.filter 10000 (0, n) (fn i => i) isSpace)
+          val spPos = AS.full (SeqBasis.filter (0, n) (fn i => i) isSpace)
           val numNbrs = Seq.length spPos + 1
           (* val _ = print ("num neighbors: " ^ Int.toString numNbrs ^ "\n") *)
           fun nbrStart i =
@@ -1034,16 +1034,16 @@ struct
         if numLines >= numVertices + numTriangles + 3 then ()
         else raise Fail ("Topology2D: not enough vertices and/or triangles to parse")
 
-      val vertices = AS.full (SeqBasis.tabulate 1000 (0, numVertices)
+      val vertices = AS.full (SeqBasis.tabulate (0, numVertices)
         (fn i => tryParseVertex (3+i)))
 
       val verticesOfTriangle = AS.full (ForkJoin.alloc numTriangles)
       val neighborsOfTriangle = AS.full (ForkJoin.alloc numTriangles)
       val triangleOfVertex = ForkJoin.alloc numVertices
-      val _ = ForkJoin.parfor 10000 (0, numVertices)
+      val _ = ForkJoin.parfor (0, numVertices)
         (fn i => Array.update (triangleOfVertex, i, ~1))
 
-      val _ = ForkJoin.parfor 1000 (0, numTriangles) (fn i =>
+      val _ = ForkJoin.parfor (0, numTriangles) (fn i =>
         let
           val Tri {vertices=(a,b,c), neighbors} =
             tryParseTriangle (3+numVertices+i)

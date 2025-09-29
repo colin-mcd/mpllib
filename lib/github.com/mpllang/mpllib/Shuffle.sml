@@ -42,7 +42,7 @@ struct
       (* size of bucket_offsets = num_buckets + 1 *)
       val (s', bucket_offsets) = CountingSort.sort s rand_pos num_buckets
       fun bucket_shuffle i = inplace_seq_shuffle s' (nth bucket_offsets i) (nth bucket_offsets (i + 1)) seed
-      val _ = ForkJoin.parfor 1 (0, num_buckets) bucket_shuffle
+      val _ = ForkJoin.parfor (0, num_buckets) bucket_shuffle
     in
       s'
     end

@@ -59,7 +59,7 @@ struct
           let
             val data' = ForkJoin.alloc (2 * Array.length data)
           in
-            ForkJoin.parfor 10000 (0, Array.length data) (fn j =>
+            ForkJoin.parfor (0, Array.length data) (fn j =>
               Array.update (data', j, Array.sub (data, j))
             );
 (*
@@ -131,7 +131,7 @@ struct
     let
       val version = 0
       val data = ForkJoin.alloc n
-      val logs = SeqBasis.tabulate 5000 (0, n) (fn _ => Log.new 1)
+      val logs = SeqBasis.tabulate (0, n) (fn _ => Log.new 1)
     in
       (version, AD {vr = ref version, data = data, logs = logs})
     end
@@ -194,8 +194,8 @@ struct
       let
         val n = Array.length data
         (* val _ = print ("rebuilding " ^ Util.intToString n ^ "\n") *)
-        val data' = SeqBasis.tabulate 1000 (0, n) (fn i => sub (farr, i))
-        val logs' = SeqBasis.tabulate 5000 (0, n) (fn _ => Log.new 1)
+        val data' = SeqBasis.tabulate (0, n) (fn i => sub (farr, i))
+        val logs' = SeqBasis.tabulate (0, n) (fn _ => Log.new 1)
       in
         Array.update (data', i, x);
         (0, AD {vr = ref 0, data = data', logs = logs'})
@@ -207,9 +207,9 @@ struct
     let
       val version = 0
       val data = ForkJoin.alloc n
-      val logs = SeqBasis.tabulate 5000 (0, n) (fn _ => Log.new 1)
+      val logs = SeqBasis.tabulate (0, n) (fn _ => Log.new 1)
     in
-      ForkJoin.parfor 1000 (0, n) (fn i =>
+      ForkJoin.parfor (0, n) (fn i =>
         let
           val x = f i
         in

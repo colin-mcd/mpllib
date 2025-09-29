@@ -28,7 +28,7 @@ struct
       let
         (* maximum amplitude *)
         val maxA =
-          SeqBasis.reduce 10000 Real.max 1.0 (0, Seq.length data)
+          SeqBasis.reduce Real.max 1.0 (0, Seq.length data)
             (fn i => Real.abs (Seq.nth data i))
 
         (* a little buffer of intensity to avoid distortion *)
@@ -187,7 +187,7 @@ struct
                               + i * bytesPerSample)
 
       val rawData =
-        AS.full (SeqBasis.tabulate 1000 (0, numSamples) (fn j =>
+        AS.full (SeqBasis.tabulate (0, numSamples) (fn j =>
             Util.loop (0, numChannels) 0.0 (fn (s, i) => s + readChannel i j)))
 
       val rawResult = {sr = sampleRate, data = rawData}

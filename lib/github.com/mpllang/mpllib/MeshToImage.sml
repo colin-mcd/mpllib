@@ -198,7 +198,7 @@ struct
 
     in
       (* draw all triangle edges as straight red lines *)
-      ForkJoin.parfor 1000 (0, T.numTriangles mesh) (fn i =>
+      ForkJoin.parfor (0, T.numTriangles mesh) (fn i =>
         let
           (** cut off anything that is outside the image (not important other than
             * a little faster this way).
@@ -226,7 +226,7 @@ struct
 
       (* maybe fill in cavities *)
       case cavities of NONE => () | SOME cavs =>
-      ForkJoin.parfor 100 (0, Seq.length cavs) (fn i =>
+      ForkJoin.parfor (0, Seq.length cavs) (fn i =>
         let
           val (pt, (center, simps)) = Seq.nth cavs i
           val triangles = center :: List.map (fn (t, _) => t) simps
@@ -252,7 +252,7 @@ struct
         end);
 
       (* mark input points as a pixel *)
-      ForkJoin.parfor 10000 (0, Seq.length points) (fn i =>
+      ForkJoin.parfor (0, Seq.length points) (fn i =>
         let
           val (x, y) = Seq.nth points i
           val (x, y) = (px x, px y)

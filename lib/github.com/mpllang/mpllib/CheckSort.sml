@@ -61,7 +61,7 @@ struct
         adjacentPairProblem (Seq.nth result i, Seq.nth result (i+1))
       fun isProblem i = Option.isSome (problemAt i)
     in
-      case FindFirst.findFirst 1000 (0, n-1) isProblem of
+      case FindFirst.findFirst (0, n-1) isProblem of
         NONE => NONE
       | SOME i => problemAt i
     end

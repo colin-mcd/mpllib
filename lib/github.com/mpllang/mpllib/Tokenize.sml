@@ -18,7 +18,7 @@ struct
                  val i2 = f (Seq.nth s (i-1))
              in (i1 andalso not i2) orelse (i2 andalso not i1) end
       val ids = ArraySlice.full
-        (SeqBasis.filter 10000 (0, n+1) (fn i => i) check)
+        (SeqBasis.filter (0, n+1) (fn i => i) check)
       val count = (Seq.length ids) div 2
     in
       (count, fn i => (Seq.nth ids (2*i), Seq.nth ids (2*i+1)))
@@ -48,6 +48,6 @@ struct
           CharVector.tabulate (Seq.length chars, Seq.nth chars)
         end
     in
-      ArraySlice.full (SeqBasis.tabulate 1024 (0, n) token)
+      ArraySlice.full (SeqBasis.tabulate (0, n) token)
     end
 end

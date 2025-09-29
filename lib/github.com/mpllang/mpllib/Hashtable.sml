@@ -24,7 +24,7 @@ struct
 
   fun make {hash, eq, capacity} =
     let
-      val data = SeqBasis.tabulate 5000 (0, capacity) (fn _ => NONE)
+      val data = SeqBasis.tabulate (0, capacity) (fn _ => NONE)
     in
       S {data=data, hash=hash, eq=eq}
     end
@@ -104,8 +104,7 @@ struct
   fun keys_to_arr (S{data, hash, eq}) =
     let
       val n = Array.length data
-      val gran = 10000
-      val keys = SeqBasis.tabFilter gran (0, Array.length data)
+      val keys = SeqBasis.tabFilter (0, Array.length data)
       (fn i =>
         case Array.sub (data, i) of
           NONE => NONE

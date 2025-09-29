@@ -11,7 +11,6 @@ sig
   val fromSeq: 'a Seq.t -> 'a seq
 
   val tabulate: (int -> 'a) -> int -> 'a seq
-  val tabulateG: int -> (int -> 'a) -> int -> 'a seq
   val map: ('a -> 'b) -> 'a seq -> 'b seq
 
   val filter: ('a -> bool) -> 'a seq -> 'a seq
@@ -56,35 +55,32 @@ struct
   fun drop s k = subseq s (k, length s - k)
 
   fun tabulate f n =
-    VS.full (unsafeCast (SeqBasis.tabulate gran (0, n) f))
-
-  fun tabulateG gran f n =
-    VS.full (unsafeCast (SeqBasis.tabulate gran (0, n) f))
+    VS.full (unsafeCast (SeqBasis.tabulate (0, n) f))
 
   fun map f s =
     tabulate (f o nth s) (length s)
 
   fun filter p s =
-    VS.full (unsafeCast (SeqBasis.filter gran (0, length s) (nth s) (p o nth s)))
+    VS.full (unsafeCast (SeqBasis.filter (0, length s) (nth s) (p o nth s)))
 
   fun filterIdx p s =
-    VS.full (unsafeCast (SeqBasis.filter gran (0, length s) (nth s)
+    VS.full (unsafeCast (SeqBasis.filter (0, length s) (nth s)
       (fn i => p (i, nth s i))
     ))
 
   fun foreach s f =
-    ForkJoin.parfor gran (0, length s) (fn i => f (i, nth s i))
+    ForkJoin.parfor (0, length s) (fn i => f (i, nth s i))
 
   fun fromSeq xs =
     tabulate (Seq.nth xs) (Seq.length xs)
 
   fun reduce f b s =
-    SeqBasis.reduce gran f b (0, length s) (nth s)
+    SeqBasis.reduce f b (0, length s) (nth s)
 
   fun scan f b s =
     let
       val n = length s
-      val v = VS.full (unsafeCast (SeqBasis.scan gran f b (0, n) (nth s)))
+      val v = VS.full (unsafeCast (SeqBasis.scan f b (0, n) (nth s)))
     in
       (take v n, nth v n)
     end
@@ -92,7 +88,7 @@ struct
   fun scanIncl f b s =
     let
       val n = length s
-      val v = VS.full (unsafeCast (SeqBasis.scan gran f b (0, n) (nth s)))
+      val v = VS.full (unsafeCast (SeqBasis.scan f b (0, n) (nth s)))
     in
       drop v 1
     end
@@ -197,7 +193,7 @@ struct
 
   fun quicksort cmp s =
     let
-      val out = SeqBasis.tabulate gran (0, length s) (nth s)
+      val out = SeqBasis.tabulate (0, length s) (nth s)
     in
       Quicksort.sortInPlace cmp (AS.full out);
       VS.full (unsafeCast out)

@@ -1,6 +1,13 @@
 (* already provided by the compiler *)
 structure ForkJoin = ForkJoin
 
+structure Grains =
+struct
+  val block = 100
+  val merge = 100
+  val mergesort = 10
+end
+
 structure Concurrency =
 struct
   val numberOfProcessors = MLton.Parallel.numberOfProcessors
@@ -27,7 +34,7 @@ struct
       val k = 10000
       val m = 1 + (n-1) div k
     in
-      ForkJoin.parfor 1 (0, m) (fn i =>
+      ForkJoin.parfor (0, m) (fn i =>
         let
           val lo = i*k
           val hi = Int.min ((i+1)*k, n)

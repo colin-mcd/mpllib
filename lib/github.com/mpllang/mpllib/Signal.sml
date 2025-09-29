@@ -121,7 +121,7 @@ struct
               )
             end
 
-          val _ = ForkJoin.parfor 1 (0, numRowStrips) doBlock
+          val _ = ForkJoin.parfor (0, numRowStrips) doBlock
           val summaries' = delay' width powAlpha summaries
 
           fun fillOutputBlock b =
@@ -146,10 +146,10 @@ struct
               )
             end
         in
-          ForkJoin.parfor 1 (0, numRowStrips) fillOutputBlock
+          ForkJoin.parfor (0, numRowStrips) fillOutputBlock
         end
     in
-      ForkJoin.parfor 1 (0, numColumnStrips) doColumnStrip;
+      ForkJoin.parfor (0, numColumnStrips) doColumnStrip;
 
       AS.full output
     end

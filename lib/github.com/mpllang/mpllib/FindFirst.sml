@@ -1,9 +1,9 @@
 structure FindFirst :
 sig
-  val findFirstSerial : (int * int) -> (int -> bool) -> int option
+  val findFirstSerial: (int * int) -> (int -> bool) -> int option
 
-  (* findFirst granularity (start, end) predicate *)
-  val findFirst : int -> (int * int) -> (int -> bool) -> int option
+  (* findFirst (start, end) predicate *)
+  val findFirst: (int * int) -> (int -> bool) -> int option
 end =
 struct
 
@@ -18,13 +18,10 @@ struct
     | (NONE, _) => b
     | (_, NONE) => a
 
-  fun findFirst grain (lo, hi) p =
+  fun findFirst (lo, hi) p =
     let
       fun try (i, j) =
-        if j - i <= grain then
-          findFirstSerial (i, j) p
-        else
-          SeqBasis.reduce grain optMin NONE (i, j)
+        SeqBasis.reduce optMin NONE (i, j)
           (fn k => if p k then SOME k else NONE)
 
       fun loop (i, j) =
@@ -33,7 +30,7 @@ struct
           NONE => loop (j, Int.min (j + 2*(j-i), hi))
         | SOME x => SOME x
     in
-      loop (lo, Int.min (lo+grain, hi))
+      loop (lo, Int.min (lo+4, hi))
     end
 
 end

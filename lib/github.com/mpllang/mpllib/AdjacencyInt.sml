@@ -45,7 +45,7 @@ struct
           in
             loop 0
           end
-      val count = SeqBasis.reduce 1000 op+ 0 (0, n) processVertex
+      val count = SeqBasis.reduce op+ 0 (0, n) processVertex
     in
       (res, count)
     end
@@ -55,7 +55,7 @@ struct
       val n = Seq.length vertices
       fun ui uidx = Seq.nth vertices uidx
       val r =
-        SeqBasis.scan 1000 op+ 0 (0, n) (G.degree g o ui)
+        SeqBasis.scan op+ 0 (0, n) (G.degree g o ui)
       val (offsets, totalOutDegree) = (AS.full r, Array.sub (r, n))
       val store = ForkJoin.alloc totalOutDegree
       val k = 100
@@ -88,12 +88,12 @@ struct
         in
           map_seq lo (ui ulo, ulo) 0
         end
-      val counts = SeqBasis.tabulate 1 (0, numBlocks) map_block
-      val outOff = SeqBasis.scan 10000 op+ 0 (0, numBlocks) (fn i => Array.sub (counts, i))
+      val counts = SeqBasis.tabulate (0, numBlocks) map_block
+      val outOff = SeqBasis.scan op+ 0 (0, numBlocks) (fn i => Array.sub (counts, i))
       val outSize = Array.sub (outOff, numBlocks)
       val result = ForkJoin.alloc outSize
     in
-      ForkJoin.parfor (totalOutDegree div (Int.max (outSize, 1))) (0, numBlocks) (fn i =>
+      ForkJoin.parfor (*totalOutDegree div (Int.max (outSize, 1))*) (0, numBlocks) (fn i =>
       let
         val soff = i * k
         val doff = Array.sub (outOff, i)
@@ -128,7 +128,7 @@ struct
       SPARSE s =>
         let
           val s' =
-            AS.full (SeqBasis.tabFilter 1000 (0, Seq.length s)
+            AS.full (SeqBasis.tabFilter (0, Seq.length s)
               (fn i =>
                 let
                   val u = Seq.nth s i

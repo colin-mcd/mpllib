@@ -39,7 +39,6 @@ struct
     open ArraySlice
     open Seq
 
-    val GRAIN = 4096
     val ASupdate = ArraySlice.update
     val alloc = ForkJoin.alloc
   end
@@ -59,14 +58,14 @@ struct
       val result = ArraySlice.full (AS.alloc n)
       fun msdSort' s pass lo hi =
         if pass = numPasses then
-          ForkJoin.parfor AS.GRAIN (0, hi - lo) (fn i =>
+          ForkJoin.parfor (0, hi - lo) (fn i =>
             AS.ASupdate (result, lo + i, AS.nth s i)
           )
         else
           let
             val (s', offsets) = CountingSort.sort s (bucket s pass) numBuckets
           in
-            ForkJoin.parfor AS.GRAIN (0, numBuckets) (fn i =>
+            ForkJoin.parfor (0, numBuckets) (fn i =>
               let
                 val start = AS.nth offsets i
                 val len = if i = numBuckets - 1 then AS.length s' - start
@@ -102,7 +101,7 @@ struct
         if hi = lo then ()
         else if hi - lo = 1 then AS.ASupdate (result, lo, AS.nth s 0)
         else if digit = numPasses then
-          ForkJoin.parfor AS.GRAIN (0, hi - lo) (fn i =>
+          ForkJoin.parfor (0, hi - lo) (fn i =>
             AS.ASupdate (result, lo + i, AS.nth s i)
           )
         else

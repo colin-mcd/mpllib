@@ -13,6 +13,7 @@ local
   mpl.sml
 in
   structure ForkJoin
+  structure Grains
   structure Concurrency
   structure ReadFile
   structure WriteFile

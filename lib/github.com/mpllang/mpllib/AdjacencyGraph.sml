@@ -115,7 +115,7 @@ struct
     end
 
   fun computeDegrees (N, M, offsets) =
-    AS.full (SeqBasis.tabulate 10000 (0, N) (fn i =>
+    AS.full (SeqBasis.tabulate (0, N) (fn i =>
       let
         val off = Seq.nth offsets i
         val nextOff = if i+1 < N then Seq.nth offsets (i+1) else M
@@ -135,7 +135,7 @@ struct
       (* Computing newline positions takes up about half the time of parsing...
        * Can we do this faster? *)
       val nlPos =
-        AS.full (SeqBasis.filter 10000 (0, Seq.length chars) (fn i => i) isNewline)
+        AS.full (SeqBasis.filter (0, Seq.length chars) (fn i => i) isNewline)
       val numLines = Seq.length nlPos + 1
       fun lineStart i =
         if i = 0 then 0 else 1 + Seq.nth nlPos (i-1)
@@ -170,10 +170,10 @@ struct
         if numLines >= numVertices + numEdges + 3 then ()
         else raise Fail ("AdjacencyGraph: not enough offsets and/or edges to parse")
 
-      val offsets = AS.full (SeqBasis.tabulate 1000 (0, numVertices)
+      val offsets = AS.full (SeqBasis.tabulate (0, numVertices)
         (fn i => tryParse "edge offset" (3+i)))
 
-      val neighbors = AS.full (SeqBasis.tabulate 1000 (0, numEdges)
+      val neighbors = AS.full (SeqBasis.tabulate (0, numEdges)
         (fn i => Vertex.fromInt (tryParse "neighbor" (3+numVertices+i))))
     in
       (offsets, computeDegrees (numVertices, numEdges, offsets), neighbors)
@@ -256,9 +256,9 @@ struct
       val numEdges = ri 1
 
       val offsets =
-        AS.full (SeqBasis.tabulate 10000 (0, numVertices) (fn i => ri (i+2)))
+        AS.full (SeqBasis.tabulate (0, numVertices) (fn i => ri (i+2)))
       val nbrs =
-        AS.full (SeqBasis.tabulate 10000 (0, numEdges) (fn i => rv (i+2+numVertices)))
+        AS.full (SeqBasis.tabulate (0, numEdges) (fn i => rv (i+2+numVertices)))
     in
       (offsets, computeDegrees (numVertices, numEdges, offsets), nbrs)
     end
@@ -311,12 +311,12 @@ struct
         (Word64.xorb (u1, u2), Word64.xorb (v1, v2))
       fun packEdge (u, v) = (vToWord u, vToWord v)
 
-      val (p1, p2) = SeqBasis.reduce 100 xorEdges (0w0, 0w0) (0, n) (fn i =>
+      val (p1, p2) = SeqBasis.reduce xorEdges (0w0, 0w0) (0, n) (fn i =>
         let
           val u = Vertex.fromInt i
           val offset = Seq.nth offsets i
         in
-          SeqBasis.reduce 1000 xorEdges (0w0, 0w0) (0, degree g u) (fn j =>
+          SeqBasis.reduce xorEdges (0w0, 0w0) (0, degree g u) (fn j =>
             packEdge (canonical (u, Seq.nth (neighbors g u) j)))
         end)
 
@@ -329,13 +329,13 @@ struct
       fun edgeInts (u, v) = (Vertex.toInt u, Vertex.toInt v)
       val m = Seq.length sorted
       val n =
-        1 + SeqBasis.reduce 10000 Int.max ~1 (0, m)
+        1 + SeqBasis.reduce Int.max ~1 (0, m)
             (Int.max o edgeInts o Seq.nth sorted)
 
       fun k i = Vertex.toInt (#1 (Seq.nth sorted i))
 
       val ends = Seq.tabulate (fn i => if i = n then m else 0) (n+1)
-      val _ = ForkJoin.parfor 10000 (0, m) (fn i =>
+      val _ = ForkJoin.parfor (0, m) (fn i =>
         if i = m-1 then
           AS.update (ends, k i, m)
         else if k i <> k (i+1) then
@@ -359,7 +359,7 @@ struct
             EQUAL => Vertex.compare (v1, v2)
           | other => other) edges
     in
-      AS.full (SeqBasis.filter 5000 (0, Seq.length sorted) (Seq.nth sorted)
+      AS.full (SeqBasis.filter (0, Seq.length sorted) (Seq.nth sorted)
         (fn i => i = 0 orelse Seq.nth sorted (i-1) <> Seq.nth sorted i))
     end
 
@@ -376,7 +376,7 @@ struct
         end
 
       val bothWays = ForkJoin.alloc (2*m)
-      val _ = ForkJoin.parfor 1000 (0, m) (fn i =>
+      val _ = ForkJoin.parfor (0, m) (fn i =>
         let
           val (u, v) = makeEdge i
         in

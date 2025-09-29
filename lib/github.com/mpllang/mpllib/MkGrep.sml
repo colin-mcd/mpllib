@@ -68,7 +68,7 @@ struct
 *)
 
   fun isNewline c = (c = #"\n")
-  val ff = FindFirst.findFirst 1000
+  val ff = FindFirst.findFirst
 
   fun grep pat s =
     let

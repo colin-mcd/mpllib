@@ -141,7 +141,7 @@ struct
     if lo >= hi then () else (f lo; for (lo+1, hi) f)
 
   fun foreach s f =
-    ForkJoin.parfor 4096 (0, ArraySlice.length s)
+    ForkJoin.parfor (0, ArraySlice.length s)
     (fn i => f (i, ArraySlice.sub (s, i)))
 
   fun all (lo, hi) f =

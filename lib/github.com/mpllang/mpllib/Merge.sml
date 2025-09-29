@@ -21,14 +21,17 @@ struct
   type 'a seq = 'a AS.slice
 
   val for = Util.for
-  val parfor = ForkJoin.parfor
   val par = ForkJoin.par
   val allocate = ForkJoin.alloc
 
-  val serialGrain = CommandLineArgs.parseInt "MPLLib_Merge_serialGrain" 4000
-
   fun sliceIdxs s i j =
     AS.subslice (s, i, SOME (j - i))
+
+  fun parForEach s f =
+    ForkJoin.parfor (0, AS.length s) (fn i => f (i, AS.sub (s, i)))
+
+  fun seqForEach s f =
+    Util.for (0, AS.length s) (fn i => f (i, AS.sub (s, i)))
 
   fun writeMergeSerial cmp (s1, s2) t =
     let
@@ -42,9 +45,9 @@ struct
        * j index into output *)
       fun loop i1 i2 j =
         if i1 = n1 then
-          Util.foreach (sliceIdxs s2 i2 n2) (fn (i, x) => write (i + j) x)
+          seqForEach (sliceIdxs s2 i2 n2) (fn (i, x) => write (i + j) x)
         else if i2 = n2 then
-          Util.foreach (sliceIdxs s1 i1 n1) (fn (i, x) => write (i + j) x)
+          seqForEach (sliceIdxs s1 i1 n1) (fn (i, x) => write (i + j) x)
         else
           let
             val x1 = AS.sub (s1, i1)
@@ -64,10 +67,10 @@ struct
     end
 
   fun writeMerge cmp (s1, s2) t =
-    if AS.length t <= serialGrain then
+    if AS.length t <= Grains.merge then
       writeMergeSerial cmp (s1, s2) t
     else if AS.length s1 = 0 then
-      Util.foreach s2 (fn (i, x) => AS.update (t, i, x))
+      parForEach s2 (fn (i, x) => AS.update (t, i, x))
     else
       let
         val n1 = AS.length s1
